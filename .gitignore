@@ -1,0 +1,18 @@
+# секреты — никогда в репозиторий
+.env
+.env.local
+*.key
+
+# системный мусор
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# локальные артефакты анализа
+report.json
+*.dem
+node_modules/
+
+# редакторы
+.vscode/
+.idea/

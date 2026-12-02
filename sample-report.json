@@ -1,0 +1,58 @@
+{
+  "generated_at": "2026-11-21T10:00:00Z",
+  "player": "Demorix777",
+  "demo": "faceit_demorix_mirage.dem",
+  "match": {
+    "map": "de_ancient",
+    "score": "11:13",
+    "date": "2026-11-20"
+  },
+  "summary": {
+    "rounds": 24,
+    "kills": 19,
+    "deaths": 17,
+    "assists": 5,
+    "kd": 1.12,
+    "adr": 74.6,
+    "hs_pct": 39.1,
+    "total_damage": 1790
+  },
+  "early_deaths": {
+    "window_sec": 20.0,
+    "ct_pct": 28.0,
+    "t_pct": 21.0,
+    "ct": {
+      "count": 5,
+      "deaths": 18,
+      "pct": 27.8
+    },
+    "t": {
+      "count": 4,
+      "deaths": 19,
+      "pct": 21.1
+    },
+    "first_blood_deaths": 3
+  },
+  "utility": {
+    "bought": 26,
+    "used": 17,
+    "unused_at_death": 9,
+    "damage": 112,
+    "method": "purchased_minus_thrown"
+  },
+  "first_shot": {
+    "shots": 214,
+    "hits": 98,
+    "accuracy_pct": 45.8,
+    "hs_pct": 37.8,
+    "method": "weapon_fire->player_hurt (0.35s window)"
+  },
+  "economy": {
+    "rounds": 24,
+    "avg_equip_value": 3820,
+    "eco_pct": 12.5,
+    "force_buy_pct": 25.0,
+    "full_buy_pct": 62.5
+  },
+  "warnings": []
+}

@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ROAD TO 10 — FACEIT CS2 трекер</title>
+  <meta name="description" content="Дашборд пути от 3 до 10 уровня FACEIT в Counter-Strike 2: Elo, матчи, ИИ-разбор ошибок и хайлайты." />
+  <meta name="theme-color" content="#0a0a0c" />
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
+
+  <!-- Шрифты: гротеск для текста + моноширинный для цифр.
+       Если Google Fonts недоступен (офлайн / GitHub Pages за прокси), сработают
+       системные фоллбэки из CSS — вёрстка не поедет. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="assets/css/app.css" />
+</head>
+<body>
+  <!-- Атмосферный фон: сетка + оранжевое свечение. pointer-events: none, чтобы не мешать кликам -->
+  <div class="atmosphere" aria-hidden="true">
+    <div class="atmosphere__grid"></div>
+    <div class="atmosphere__glow atmosphere__glow--orange"></div>
+    <div class="atmosphere__glow atmosphere__glow--red"></div>
+  </div>
+
+  <div class="app">
+    <!-- ============ ЛЕВОЕ МЕНЮ (на мобиле превращается в нижний таб-бар) ============ -->
+    <aside class="rail">
+      <div class="rail__brand">
+        <svg class="rail__mark" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M6 26V6h9.5a6.5 6.5 0 0 1 0 13H12" fill="none" stroke="url(#brandGrad)" stroke-width="3.4" stroke-linecap="square"/>
+          <path d="M17 19l7 7" fill="none" stroke="#ff2a55" stroke-width="3.4" stroke-linecap="square"/>
+          <defs>
+            <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ff5500"/><stop offset="1" stop-color="#ff2a55"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <span class="rail__brand-text">
+          <strong>ROAD&nbsp;TO&nbsp;10</strong>
+          <em>faceit · cs2</em>
+        </span>
+      </div>
+
+      <nav class="rail__nav" aria-label="Разделы">
+        <button class="navbtn is-active" data-tab="dashboard" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h6v8H3zM9 3h6v18H9zM15 9h6v12h-6z"/></svg>
+          <span>Путь к 10 LVL</span>
+          <i class="navbtn__dot"></i>
+        </button>
+        <button class="navbtn" data-tab="matches">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>Последние матчи</span>
+        </button>
+        <button class="navbtn" data-tab="coach">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.4 5.2 5.6.7-4.1 4 1 5.6-4.9-2.8L7.1 18.5l1-5.6-4.1-4 5.6-.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <span>ИИ-Разбор</span>
+        </button>
+        <button class="navbtn" data-tab="highlights">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M16 11l5-3v8l-5-3z" fill="currentColor"/></svg>
+          <span>Хайлайты</span>
+        </button>
+      </nav>
+
+      <div class="rail__foot">
+        <div class="source" id="source-badge" title="Источник данных">
+          <i class="source__led"></i>
+          <span id="source-label">MOCK DATA</span>
+        </div>
+        <div class="rail__admin" id="rail-admin" hidden>
+          <span class="chip chip--orange">admin</span>
+          <button class="linkbtn" id="btn-logout" type="button">выйти</button>
+        </div>
+        <p class="rail__hint">Ключ FACEIT — в <code>config.js</code> или в настройках админки</p>
+      </div>
+    </aside>
+
+    <!-- ============ КОНТЕНТ ============ -->
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar__title">
+          <p class="eyebrow" id="page-eyebrow">сезон · 3 → 10 lvl</p>
+          <h1 id="page-title">Путь к 10 LVL</h1>
+        </div>
+        <div class="topbar__actions">
+          <button class="icon-btn" id="btn-settings" title="Настройки" aria-label="Настройки" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </button>
+          <button class="btn btn--ghost" id="btn-refresh" title="Обновить данные">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="btn__label">Обновить</span>
+          </button>
+          <a class="btn btn--primary" href="https://www.faceit.com/ru/players/Demorix777/cs2" target="_blank" rel="noopener" id="btn-faceit">
+            <span>FACEIT профиль</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+      </header>
+
+      <!-- ------------------------------------------------ ВКЛАДКА 1: ДАШБОРД -->
+      <section class="view is-active" id="view-dashboard" data-view="dashboard" aria-labelledby="page-title">
+
+        <!-- Шапка профиля -->
+        <div class="card profile" id="profile-card">
+          <div class="profile__left">
+            <div class="profile__badge" id="profile-badge"><!-- SVG уровня --></div>
+            <div class="profile__id">
+              <div class="profile__name-row">
+                <h2 class="profile__nick" id="profile-nick">—</h2>
+                <span class="chip chip--live" id="profile-region">EU · CS2</span>
+              </div>
+              <p class="profile__sub" id="profile-sub">загрузка профиля…</p>
+              <div class="profile__elo-row">
+                <span class="elo-value" id="profile-elo">—</span>
+                <span class="elo-label">ELO</span>
+                <span class="elo-delta" id="profile-elo-delta"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="profile__right">
+            <div class="progress-block">
+              <div class="progress-head">
+                <span id="level-progress-label">до 8 LVL</span>
+                <span class="mono" id="level-progress-value">—</span>
+              </div>
+              <div class="bar bar--level"><div class="bar__fill" id="level-bar"></div></div>
+              <div class="progress-foot mono" id="level-progress-foot">—</div>
+            </div>
+
+            <div class="progress-block">
+              <div class="progress-head">
+                <span>путь 3 LVL → 10 LVL</span>
+                <span class="mono" id="road-progress-value">—</span>
+              </div>
+              <div class="bar bar--road"><div class="bar__fill" id="road-bar"></div></div>
+              <div class="progress-foot" id="road-progress-foot">—</div>
+            </div>
+          </div>
+
+          <div class="profile__goal" id="goal-box">
+            <p class="eyebrow">до цели 2001</p>
+            <p class="goal__big mono" id="goal-elo">—</p>
+            <p class="goal__hint" id="goal-wins">—</p>
+          </div>
+        </div>
+
+        <!-- ===== АУРА: одна цифра + из чего она сложилась ===== -->
+        <div class="card aura-card" id="aura-card">
+          <div class="aura-main">
+            <p class="eyebrow">аура · сезон</p>
+            <div class="aura-value-row">
+              <span class="aura-value mono" id="aura-value">—</span>
+              <span class="aura-tier" id="aura-tier">—</span>
+            </div>
+            <p class="aura-desc" id="aura-desc">считаю…</p>
+            <div class="aura-meta mono" id="aura-meta"></div>
+          </div>
+
+          <div class="aura-mid">
+            <p class="eyebrow">почему такая аура</p>
+            <div class="aura-reasons" id="aura-reasons"></div>
+          </div>
+
+          <div class="aura-side">
+            <p class="eyebrow">динамика по матчам</p>
+            <div class="aura-spark" id="aura-spark"></div>
+            <div class="aura-extremes" id="aura-extremes"></div>
+          </div>
+        </div>
+
+        <!-- График Elo -->
+        <div class="card chart-card">
+          <div class="card__head">
+            <div>
+              <p class="eyebrow">динамика рейтинга</p>
+              <h3 class="card__title">Рост Elo</h3>
+            </div>
+            <div class="segmented" id="period-switch" role="tablist" aria-label="Период графика">
+              <button data-period="10" role="tab">10</button>
+              <button data-period="25" role="tab">25</button>
+              <button data-period="50" role="tab">50</button>
+              <button data-period="all" role="tab" class="is-active">весь сезон</button>
+            </div>
+          </div>
+          <div class="chart-wrap" id="chart-wrap">
+            <div class="chart-tooltip" id="chart-tooltip" hidden></div>
+            <svg id="elo-chart" role="img" aria-label="График изменения Elo"></svg>
+          </div>
+          <div class="chart-legend">
+            <span class="legend__item"><i class="dot dot--orange"></i>Elo</span>
+            <span class="legend__item"><i class="dot dot--line"></i>границы уровней</span>
+            <span class="legend__spacer"></span>
+            <div class="form-strip" id="form-strip" title="Последние 12 матчей"></div>
+          </div>
+        </div>
+
+        <!-- Ключевые метрики -->
+        <div class="metrics" id="metrics-grid"><!-- карточки рендерит app.js --></div>
+
+        <!-- Карты -->
+        <div class="card maps-card">
+          <div class="card__head">
+            <div>
+              <p class="eyebrow">винрейт по картам</p>
+              <h3 class="card__title">Пул карт</h3>
+            </div>
+            <span class="chip" id="maps-count">—</span>
+          </div>
+          <div class="map-list" id="map-list"></div>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------ ВКЛАДКА 2: МАТЧИ -->
+      <section class="view" id="view-matches" data-view="matches" hidden>
+        <div class="toolbar card">
+          <div class="toolbar__group">
+            <label class="field">
+              <span class="field__label">Карта</span>
+              <select id="filter-map" class="select">
+                <option value="all">Все карты</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field__label">Результат</span>
+              <div class="segmented segmented--sm" id="filter-result">
+                <button data-result="all" class="is-active">Все</button>
+                <button data-result="win">Победы</button>
+                <button data-result="loss">Поражения</button>
+              </div>
+            </label>
+          </div>
+          <div class="toolbar__group toolbar__group--right">
+            <span class="toolbar__count mono" id="matches-count">—</span>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-scroll">
+            <table class="mtable">
+              <thead>
+                <tr>
+                  <th data-sort="date">Дата</th>
+                  <th data-sort="mapName">Карта</th>
+                  <th data-sort="score">Счёт</th>
+                  <th>Результат</th>
+                  <th data-sort="eloDelta" class="ta-r">Elo</th>
+                  <th data-sort="kd" class="ta-r">K / D / A</th>
+                  <th data-sort="adr" class="ta-r">ADR</th>
+                  <th data-sort="hs" class="ta-r">HS%</th>
+                  <th data-sort="aura" class="ta-r">Аура</th>
+                  <th class="ta-r">Действия</th>
+                </tr>
+              </thead>
+              <tbody id="matches-body"></tbody>
+            </table>
+          </div>
+          <div class="table-foot">
+            <button class="btn btn--ghost" id="btn-more">Показать ещё</button>
+            <span class="mono table-foot__hint" id="matches-shown"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------ ВКЛАДКА 3: ИИ-КОУЧ -->
+      <section class="view" id="view-coach" data-view="coach" hidden>
+        <div class="coach-grid">
+          <div class="coach-left">
+            <div class="card">
+              <div class="card__head">
+                <div>
+                  <p class="eyebrow">ai coach · демо-парсер</p>
+                  <h3 class="card__title">Источник разбора</h3>
+                </div>
+                <span class="chip" id="coach-source-chip">правила</span>
+              </div>
+
+              <label class="field field--block">
+                <span class="field__label">Матч из истории</span>
+                <select id="coach-match" class="select"></select>
+              </label>
+
+              <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Загрузить .dem или report.json">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5l5 5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <p><b>Перетащи сюда</b> <span>.dem</span> или <span>report.json</span></p>
+                <p class="dropzone__hint">.dem парсит Python-скрипт локально, браузер его не читает</p>
+                <input type="file" id="file-input" accept=".dem,.json,.zip" hidden />
+                <button class="btn btn--primary btn--sm" type="button" id="btn-browse">Выбрать файл</button>
+              </div>
+
+              <div class="cmd" id="analyzer-cmd">
+                <code>python demo_analyzer.py match.dem --player Demorix777</code>
+                <button class="icon-btn" id="btn-copy-cmd" title="Скопировать команду">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 5H6a2 2 0 0 0-2 2v9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+                </button>
+              </div>
+
+              <!-- Скрипт лежит в корне проекта; ссылки работают и локально, и на Pages -->
+              <div class="cmd-links">
+                <a class="linkbtn" href="demo_analyzer.py" download="demo_analyzer.py">скачать demo_analyzer.py</a>
+                <span class="cmd-links__dot">·</span>
+                <a class="linkbtn" href="requirements.txt" download="requirements.txt">requirements.txt</a>
+              </div>
+
+              <!-- ИИ-разбор текущих данных (история или загруженный report.json) -->
+              <div class="ai-run">
+                <button class="btn btn--primary btn--sm" id="btn-ai-run" type="button">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 4.1L18 9l-4.1 1.9L12 15l-1.9-4.1L6 9l4.1-1.9zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z" fill="currentColor"/></svg>
+                  <span>Разобрать через ИИ</span>
+                </button>
+                <span class="ai-run__hint" id="ai-status">нужен ключ LLM — он в настройках админки</span>
+              </div>
+            </div>
+
+            <div class="card score-card">
+              <p class="eyebrow">оценка игры</p>
+              <div class="score-ring" id="score-ring">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="ringGradient" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#ff8a3d" />
+                      <stop offset=".55" stop-color="#ff5500" />
+                      <stop offset="1" stop-color="#ff2a55" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="60" cy="60" r="52" class="ring-bg"></circle>
+                  <circle cx="60" cy="60" r="52" class="ring-fill" id="ring-fill"></circle>
+                </svg>
+                <div class="score-ring__num"><span class="mono" id="score-value">—</span><small>/100</small></div>
+              </div>
+              <p class="score-card__verdict" id="score-verdict">—</p>
+              <div class="score-card__rows" id="score-rows"></div>
+            </div>
+          </div>
+
+          <div class="coach-right">
+            <!-- Аура выбранного матча (или сезона, если матч не выбран) -->
+            <div class="card aura-match" id="aura-match-card">
+              <div class="card__head">
+                <div>
+                  <p class="eyebrow">аура матча</p>
+                  <h3 class="card__title" id="aura-match-title">Вся история</h3>
+                </div>
+                <span class="chip" id="aura-match-chip">—</span>
+              </div>
+              <div class="aura-match-body">
+                <div class="aura-match-score">
+                  <span class="mono" id="aura-match-score">—</span>
+                  <small id="aura-match-tier">—</small>
+                </div>
+                <div class="aura-match-reasons" id="aura-match-reasons"></div>
+              </div>
+              <div class="aura-tops" id="aura-tops"></div>
+            </div>
+
+            <div class="card">
+              <div class="card__head">
+                <div>
+                  <p class="eyebrow">паттерны</p>
+                  <h3 class="card__title">Частые ошибки</h3>
+                </div>
+                <span class="chip chip--warn" id="issues-count">—</span>
+              </div>
+              <div class="issue-list" id="issue-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card__head">
+                <div>
+                  <p class="eyebrow">тренировка</p>
+                  <h3 class="card__title">Что фиксить прямо сейчас</h3>
+                </div>
+                <span class="mono" id="checklist-progress">0 / 0</span>
+              </div>
+              <div class="checklist" id="checklist"></div>
+              <button class="btn btn--ghost btn--sm checklist-reset" id="btn-reset-checklist">Сбросить прогресс</button>
+            </div>
+
+            <div class="card" id="report-card" hidden>
+              <div class="card__head">
+                <div>
+                  <p class="eyebrow">report.json</p>
+                  <h3 class="card__title">Данные из демки</h3>
+                </div>
+                <span class="chip chip--live" id="report-chip">parsed</span>
+              </div>
+              <div class="report-grid" id="report-grid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------ ВКЛАДКА 4: ХАЙЛАЙТЫ -->
+      <section class="view" id="view-highlights" data-view="highlights" hidden>
+        <div class="toolbar card">
+          <div class="toolbar__group" id="tag-filters"></div>
+          <div class="toolbar__group toolbar__group--right">
+            <button class="btn btn--primary" id="btn-add-clip">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              <span>Добавить клип</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="highlights" id="highlight-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============ МОДАЛКА ДОБАВЛЕНИЯ КЛИПА ============ -->
+  <div class="modal" id="clip-modal" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__panel card" role="dialog" aria-modal="true" aria-labelledby="clip-modal-title">
+      <div class="card__head">
+        <h3 class="card__title" id="clip-modal-title">Новый хайлайт</h3>
+        <button class="icon-btn" data-close aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <form id="clip-form" class="form">
+        <label class="field field--block">
+          <span class="field__label">Название момента</span>
+          <input class="input" name="title" required maxlength="80" placeholder="1v3 клатч на Mirage, 4 LVL" />
+        </label>
+
+        <div class="field field--block">
+          <span class="field__label">Тип источника</span>
+          <div class="segmented segmented--sm" id="clip-type">
+            <button type="button" data-type="youtube" class="is-active">YouTube</button>
+            <button type="button" data-type="tiktok">TikTok</button>
+            <button type="button" data-type="local">Файл .mp4</button>
+            <button type="button" data-type="demo">Демка + таймкод</button>
+          </div>
+        </div>
+
+        <label class="field field--block" id="clip-url-field">
+          <span class="field__label">Ссылка</span>
+          <input class="input" name="url" placeholder="https://youtube.com/shorts/…" />
+        </label>
+
+        <label class="field field--block" id="clip-file-field" hidden>
+          <span class="field__label">Видео файл</span>
+          <input class="input" type="file" name="video" accept="video/mp4,video/webm,video/quicktime" />
+          <span class="field__hint">Файл сохранится в IndexedDB браузера — никуда не загружается</span>
+        </label>
+
+        <div class="form__row" id="clip-demo-fields" hidden>
+          <label class="field">
+            <span class="field__label">Match ID</span>
+            <input class="input" name="matchId" placeholder="1-xxxx…" />
+          </label>
+          <label class="field">
+            <span class="field__label">Таймкод</span>
+            <input class="input" name="timecode" placeholder="24:15" />
+          </label>
+        </div>
+
+        <label class="field field--block">
+          <span class="field__label">Теги (через запятую)</span>
+          <input class="input" name="tags" placeholder="AWP, Clutch, Mirage, 4LVL" />
+          <span class="field__hint">Первый тег станет бейджем карточки</span>
+        </label>
+
+        <label class="field field--block">
+          <span class="field__label">Описание</span>
+          <textarea class="input" name="description" rows="3" maxlength="240" placeholder="Что произошло и почему это круто"></textarea>
+        </label>
+
+        <p class="form__error" id="clip-error" hidden></p>
+
+        <div class="form__actions">
+          <button type="button" class="btn btn--ghost" data-close>Отмена</button>
+          <button type="submit" class="btn btn--primary">Сохранить клип</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ МОДАЛКА ПРОСМОТРА КЛИПА ============ -->
+  <div class="modal" id="viewer-modal" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__panel modal__panel--wide card" role="dialog" aria-modal="true" aria-labelledby="viewer-title">
+      <div class="card__head">
+        <h3 class="card__title" id="viewer-title">—</h3>
+        <button class="icon-btn" data-close aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="viewer" id="viewer-body"></div>
+      <p class="viewer__desc" id="viewer-desc"></p>
+    </div>
+  </div>
+
+  <!-- ============ СКРЫТЫЙ ВХОД В АДМИНКУ ============ -->
+  <div class="modal" id="login-modal" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__panel modal__panel--narrow card" role="dialog" aria-modal="true" aria-labelledby="login-title">
+      <div class="card__head">
+        <div>
+          <p class="eyebrow">скрытая панель</p>
+          <h3 class="card__title" id="login-title">Вход в админку</h3>
+        </div>
+        <button class="icon-btn" data-close aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <p class="modal__note">Добавление хайлайтов, ключи FACEIT и LLM, публикация клипов.</p>
+
+      <form id="login-form" class="form">
+        <label class="field field--block">
+          <span class="field__label">Пароль</span>
+          <input class="input" type="password" name="password" autocomplete="current-password" placeholder="••••••••••" required />
+        </label>
+        <p class="form__error" id="login-error" hidden>Неверный пароль</p>
+        <div class="form__actions">
+          <button type="button" class="btn btn--ghost" data-close>Отмена</button>
+          <button type="submit" class="btn btn--primary">Войти</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ НАСТРОЙКИ (только админ) ============ -->
+  <div class="modal" id="settings-modal" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__panel card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="card__head">
+        <div>
+          <p class="eyebrow">админка</p>
+          <h3 class="card__title" id="settings-title">Настройки</h3>
+        </div>
+        <button class="icon-btn" data-close aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <form id="settings-form" class="form">
+        <div class="settings-block">
+          <h4 class="settings-block__title">Профиль</h4>
+          <div class="form__row">
+            <label class="field">
+              <span class="field__label">Ник на FACEIT</span>
+              <input class="input" name="nickname" placeholder="Demorix777" />
+            </label>
+            <label class="field">
+              <span class="field__label">Цель по Elo</span>
+              <input class="input" name="targetElo" type="number" min="100" max="10000" step="1" />
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-block">
+          <h4 class="settings-block__title">FACEIT API</h4>
+          <label class="field field--block">
+            <span class="field__label">API key</span>
+            <input class="input" name="apiKey" type="password" autocomplete="off" placeholder="вставь ключ сюда" />
+            <span class="field__hint">Хранится только в этом браузере (localStorage). В репозиторий и на GitHub не попадает.</span>
+          </label>
+
+          <details class="help">
+            <summary>Где взять ключ — пошагово</summary>
+            <ol class="help__list">
+              <li>Открой <a href="https://developers.faceit.com/" target="_blank" rel="noopener">developers.faceit.com</a> и войди через Steam / FACEIT.</li>
+              <li>Слева <b>App Studio</b> → кнопка <b>Create App</b> (название любое, например road-to-10).</li>
+              <li>В приложении открой вкладку <b>API Keys</b> → <b>Create API Key</b>.</li>
+              <li>Скопируй ключ, вставь в поле выше и нажми «Сохранить».</li>
+            </ol>
+            <p class="help__note">Ключ бесплатный и даёт доступ к Data API v4: профиль, статистика, история матчей. Никогда не публикуй его в коде сайта — на GitHub Pages его увидят все.</p>
+          </details>
+
+          <label class="field field--block">
+            <span class="field__label">Прокси (опционально)</span>
+            <input class="input" name="proxyUrl" placeholder="http://localhost:8787" />
+            <span class="field__hint">Если указан — запросы идут через server.js, а ключ вообще не попадает в браузер.</span>
+          </label>
+        </div>
+
+        <div class="settings-block">
+          <h4 class="settings-block__title">ИИ-разбор демок</h4>
+          <div class="form__row">
+            <label class="field">
+              <span class="field__label">Провайдер</span>
+              <select class="select" name="llmProvider">
+                <option value="openai">OpenAI</option>
+                <option value="gemini">Gemini</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field__label">Модель (опционально)</span>
+              <input class="input" name="llmModel" placeholder="gpt-4o-mini" />
+            </label>
+          </div>
+          <label class="field field--block">
+            <span class="field__label">Ключ LLM</span>
+            <input class="input" name="llmKey" type="password" autocomplete="off" placeholder="sk-…" />
+            <span class="field__hint">Нужен для кнопки «Разобрать через ИИ». Без ключа разбор работает по правилам.</span>
+          </label>
+        </div>
+
+        <div class="settings-block">
+          <h4 class="settings-block__title">Хайлайты для всех</h4>
+          <p class="settings-block__text">Клипы, добавленные в админке, видны только в этом браузере. Чтобы их увидели посетители сайта — скачай файл и положи его в репозиторий.</p>
+          <div class="settings-actions">
+            <button type="button" class="btn btn--ghost btn--sm" id="btn-export-clips">Скачать clips.json</button>
+            <span class="mono settings-actions__hint">→ data/clips.json → commit → Pages</span>
+          </div>
+        </div>
+
+        <div class="settings-block">
+          <h4 class="settings-block__title">Локальные данные</h4>
+          <div class="settings-actions">
+            <button type="button" class="btn btn--ghost btn--sm" id="btn-clear-local">Сбросить всё локальное</button>
+            <span class="mono settings-actions__hint">клипы, чек-лист, настройки</span>
+          </div>
+        </div>
+
+        <p class="form__error" id="settings-error" hidden></p>
+        <div class="form__actions">
+          <button type="button" class="btn btn--ghost" data-close>Закрыть</button>
+          <button type="submit" class="btn btn--primary">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <!-- Порядок важен: config -> данные -> настройки -> API -> утилиты -> вкладки -> app -->
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/mock-data.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/settings.js"></script>
+  <script src="assets/js/aura.js"></script>
+  <script src="assets/js/faceit-api.js"></script>
+  <script src="assets/js/chart.js"></script>
+  <script src="assets/js/coach.js"></script>
+  <script src="assets/js/highlights.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

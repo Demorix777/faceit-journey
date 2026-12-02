@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "updatedAt": "2026-11-21T10:00:00Z",
+  "_comment": "Публичный фид хайлайтов. Этот файл видят все посетители. Добавляй клипы через админку и экспортируй сюда (кнопка в настройках) или правь руками. Для локальных видео: положи .mp4 в assets/media и укажи url.",
+  "clips": [
+    {
+      "id": "seed-clutch",
+      "title": "1v3 clutch на Mirage",
+      "type": "local",
+      "url": "assets/media/sample-clutch.mp4",
+      "duration": 6,
+      "tags": ["Clutch", "Mirage", "4LVL"],
+      "description": "Три раунда подряд на B — с двумя флешками и без поддержки.",
+      "createdAt": "2026-11-18T21:40:00Z"
+    },
+    {
+      "id": "seed-ace",
+      "title": "ACE на Ancient",
+      "type": "local",
+      "url": "assets/media/sample-ace.mp4",
+      "duration": 6,
+      "tags": ["Ace", "Ancient", "5LVL"],
+      "description": "Пятифраг на выходе через mid — вход без потерь.",
+      "createdAt": "2026-11-12T19:12:00Z"
+    },
+    {
+      "id": "seed-awp",
+      "title": "AWP flick на Dust2",
+      "type": "local",
+      "url": "assets/media/sample-awp.mp4",
+      "duration": 6,
+      "tags": ["AWP", "Dust2", "Flick"],
+      "description": "Разворот на длинный угол после инфо от тиммейта.",
+      "createdAt": "2026-11-05T22:03:00Z"
+    }
+  ]
+}
